@@ -25,6 +25,15 @@ Self-hosted research stack running in the OMV compose group `searxng` on hal9000
 `schema.sql` creates the `research` schema in the `seo` database (user `seo`):
 `docker exec -i postgres psql -U seo -d seo < schema.sql`
 
+## Scripts (scripts/, copy to seo-youtube/out/scripts on hal9000)
+- `sites.json`: the sites you manage and their seed topics. Edit this to add a site.
+- `discover.py [site]`: Google Trends suggestions per seed, plus today's US trending news, into `research.topics` and `research.discovery_items`.
+- `enrich.py`: fetches page titles and descriptions for new items (20 per run, 3 tries).
+- `score.py`: simple relevance score (a story scores high only when it matches a whole seed phrase).
+- `audit.py <site>`: checks titles, meta descriptions, h1, canonical, noindex and image alt text; writes `research.audit_runs` and `audit_findings`. Sites that block bots (BoldTrail/kvCORE sites return 403) can't be audited from the server.
+- `daily.sh`: runs discover, enrich and score; scheduled daily at 05:15 as an OMV task.
+- `n8n/changedetection-router.json`: n8n workflow that receives Changedetection alerts at `/webhook/seo-change-event` and stores them in `research.change_events`. Add `json://n8n:5678/webhook/seo-change-event` as a notification URL in Changedetection.
+
 ## Still to do
 1. YouTube Data API key and Search Console access, then n8n workflows (daily discovery intake, bounded enrichment queue, scoring and review, Changedetection event router, weekly technical audit).
 2. Uptime Kuma account and monitors.

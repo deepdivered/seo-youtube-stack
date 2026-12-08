@@ -1,5 +1,5 @@
 CREATE SCHEMA IF NOT EXISTS research;
-CREATE TABLE IF NOT EXISTS research.topics(id serial PRIMARY KEY, keyword text UNIQUE NOT NULL, source text, created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS research.topics(id serial PRIMARY KEY, site text NOT NULL DEFAULT '_global', keyword text NOT NULL, source text, created_at timestamptz DEFAULT now(), UNIQUE(site,keyword));
 CREATE TABLE IF NOT EXISTS research.discovery_items(id bigserial PRIMARY KEY, topic_id int REFERENCES research.topics(id), kind text NOT NULL, url text UNIQUE NOT NULL, title text, source text, raw jsonb, status text DEFAULT 'new', discovered_at timestamptz DEFAULT now());
 CREATE TABLE IF NOT EXISTS research.enrichment_queue(id bigserial PRIMARY KEY, item_id bigint NOT NULL REFERENCES research.discovery_items(id) ON DELETE CASCADE, task text NOT NULL, status text DEFAULT 'pending', attempts int DEFAULT 0, last_error text, run_after timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now(), UNIQUE(item_id,task));
 CREATE TABLE IF NOT EXISTS research.scores(id bigserial PRIMARY KEY, item_id bigint NOT NULL REFERENCES research.discovery_items(id) ON DELETE CASCADE, score numeric, factors jsonb, scored_at timestamptz DEFAULT now());

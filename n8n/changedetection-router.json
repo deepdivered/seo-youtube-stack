@@ -1,0 +1,4 @@
+[{"id":"seochg0001","name":"SEO Changedetection router","active":false,"settings":{},"connections":{"Webhook":{"main":[[{"node":"Save change event","type":"main","index":0}]]}},"nodes":[
+{"id":"n1","name":"Webhook","type":"n8n-nodes-base.webhook","typeVersion":2,"position":[0,0],"webhookId":"seo-change-event","parameters":{"httpMethod":"POST","path":"seo-change-event","options":{}}},
+{"id":"n2","name":"Save change event","type":"n8n-nodes-base.postgres","typeVersion":2.5,"position":[260,0],"credentials":{"postgres":{"id":"seopg0001","name":"SEO Postgres"}},"parameters":{"operation":"executeQuery","query":"INSERT INTO research.change_events(watch_url,change_type,diff_summary,payload) VALUES ($1,'content_changed',$2,$3::jsonb)","options":{"queryReplacement":"={{ [ String($json.body.url || $json.body.watch_url || 'unknown'), String($json.body.message || $json.body.title || '').slice(0,500), JSON.stringify($json.body) ] }}"}}}
+]}]
