@@ -17,7 +17,7 @@ Self-hosted research stack running in the OMV compose group `searxng` on hal9000
 - Others pinned by digest in the compose file (Crawl4AI, Umami, SerpBear)
 
 ## Decisions
-- Runs on hal9000, not the parents' laptop.
+- Runs on hal9000 as a Docker build.
 - Postgres, not SQLite.
 - Keep all browser extensions (vidIQ, TubeBuddy, SEOquake, Detailed SEO, Keywords Everywhere).
 
