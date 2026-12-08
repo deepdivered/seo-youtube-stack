@@ -8,6 +8,9 @@ Self-hosted research stack running in the OMV compose group `searxng` on hal9000
 | Uptime Kuma | 3011 | Container up/down monitoring |
 | Umami | 3012 | Private site analytics (TheHeiserTeam.com) |
 | SerpBear | 3013 | Keyword rank tracking |
+| Miniflux | 3014 | RSS reader with keyword filters (database `miniflux` in Postgres) |
+| Glance | 3015 | Daily dashboard (config in seo-youtube/glance/config/glance.yml) |
+| SEOnaut | 3016 | Site audit crawler (own MySQL 8.4 container `seonaut-db`) |
 | SearXNG, Crawl4AI, n8n, Changedetection | see Portainer | Search, page reading, workflows, page-change watching |
 | Postgres 17 | none open | Databases `seo` and `umami`, nightly backup (14 daily, 4 weekly, 3 monthly) |
 | seo-tools | none | python:3.13-slim with trendspyg, yt-dlp, deno, psycopg2-binary |
@@ -42,3 +45,6 @@ Self-hosted research stack running in the OMV compose group `searxng` on hal9000
 5. Watch hal9000 swap (was full).
 
 `guide.html` is the how-to page bookmarked in the hal9000 browser.
+
+## Not installed
+DispatchSEO: needs Search Console and a GitHub repo it can open content pull requests against, which a vendor-hosted BoldTrail site can't use. Revisit once Search Console is connected.

@@ -4,9 +4,9 @@ Everything from the earlier research in one place, as of Dec 5, 2026. Part of th
 
 ## Status update, Dec 8, 2026
 
-**Installed on hal9000** (OMV compose group `searxng`): SearXNG, Crawl4AI, n8n, Changedetection, seo-tools (trendspyg, yt-dlp, deno, psycopg2), Postgres 17 with nightly backups, Uptime Kuma (:3011), Umami (:3012) and SerpBear (:3013). Images are pinned so Watchtower can't update them. Repo: deepdivered/seo-youtube-stack (private, no secrets).
+**Installed on hal9000** (OMV compose group `searxng`): SearXNG, Crawl4AI, n8n, Changedetection, seo-tools (trendspyg, yt-dlp, deno, psycopg2), Postgres 17 with nightly backups, Uptime Kuma (:3011), Umami (:3012), SerpBear (:3013), Miniflux (:3014), Glance (:3015) and SEOnaut (:3016, with its own MySQL). Images are pinned so Watchtower can't update them. Repo: deepdivered/seo-youtube-stack (private, no secrets).
 
-**Not installed:** SEOnaut, DispatchSEO, Glance, Miniflux, the video editor container.
+**Not installed:** DispatchSEO (needs Search Console and a GitHub repo for content pull requests), the video editor container.
 
 **Decisions**
 - Everything runs on hal9000 as a Docker build.
