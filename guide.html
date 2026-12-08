@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SEO and YouTube stack guide</title>
+<style>body{font-family:sans-serif;max-width:820px;margin:24px auto;padding:0 16px;line-height:1.5}
+h1{margin-bottom:0}h2{margin-top:28px;border-bottom:1px solid #ccc}code{background:#eee;padding:2px 5px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;text-align:left}</style></head><body>
+<h1>SEO and YouTube stack on hal9000</h1>
+<p>Updated 2026-12-08. Everything runs on hal9000 in the compose group <b>searxng</b>.</p>
+
+<h2>Open these</h2>
+<table><tr><th>Tool</th><th>Link</th><th>Use it to</th></tr>
+<tr><td>Uptime Kuma</td><td><a href="http://YOUR-SERVER-IP:3011">:3011</a></td><td>See if every container is up. Alerts when one stops.</td></tr>
+<tr><td>Umami</td><td><a href="http://YOUR-SERVER-IP:3012">:3012</a></td><td>Private visitor stats for TheHeiserTeam.com.</td></tr>
+<tr><td>SerpBear</td><td><a href="http://YOUR-SERVER-IP:3013">:3013</a></td><td>Track where your pages rank for chosen keywords.</td></tr>
+</table>
+<p>Also running (check ports in Portainer): SearXNG (private search), Crawl4AI (page reader), n8n (workflows), Changedetection (watches pages for changes).</p>
+
+<h2>Logins and keys</h2>
+<p>All in one file on the server:<br><code>/portainer/Files/AppData/Config/seo-youtube/secrets/stack-credentials.txt</code></p>
+
+<h2>Daily use</h2>
+<ol>
+<li>Glance at Uptime Kuma. All green means fine.</li>
+<li>Check Umami for traffic and top pages.</li>
+<li>Check SerpBear for rank changes.</li>
+<li>Browser extensions (vidIQ, TubeBuddy, SEOquake, Detailed SEO, Keywords Everywhere) do the live keyword and video research.</li>
+</ol>
+
+<h2>Where data lives</h2>
+<ul>
+<li>Postgres 17 has two databases: <code>seo</code> (research data) and <code>umami</code>. No port is open to the network.</li>
+<li>Nightly backup: <code>/srv/mergerfs/storage/storage/backups/seo-postgres</code> (keeps 14 days, 4 weeks, 3 months).</li>
+<li>The <b>seo-tools</b> container has trendspyg, yt-dlp, deno and psycopg2 for scripts.</li>
+</ul>
+
+<h2>Still to do</h2>
+<ol>
+<li>Make a YouTube Data API key and Search Console access, then build the n8n workflows.</li>
+<li>Uptime Kuma: create the account and add a monitor per container.</li>
+<li>Umami: change the default admin login and add TheHeiserTeam.com.</li>
+<li>SerpBear: add a scraper API key so it can track ranks.</li>
+<li>Create the Postgres tables for research data.</li>
+<li>Pin the <code>latest</code> image versions.</li>
+<li>Watch swap on hal9000 (it was full).</li>
+</ol>
+
+<h2>If something breaks</h2>
+<p>Ask Claude: "continue" in the SEO project, and say which tool is down. Do not edit the compose file by hand; OMV rewrites it.</p>
+</body></html>
