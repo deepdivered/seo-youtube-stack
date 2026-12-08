@@ -1,0 +1,12 @@
+CREATE SCHEMA IF NOT EXISTS research;
+CREATE TABLE IF NOT EXISTS research.topics(id serial PRIMARY KEY, keyword text UNIQUE NOT NULL, source text, created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS research.discovery_items(id bigserial PRIMARY KEY, topic_id int REFERENCES research.topics(id), kind text NOT NULL, url text UNIQUE NOT NULL, title text, source text, raw jsonb, status text DEFAULT 'new', discovered_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS research.enrichment_queue(id bigserial PRIMARY KEY, item_id bigint NOT NULL REFERENCES research.discovery_items(id) ON DELETE CASCADE, task text NOT NULL, status text DEFAULT 'pending', attempts int DEFAULT 0, last_error text, run_after timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now(), UNIQUE(item_id,task));
+CREATE TABLE IF NOT EXISTS research.scores(id bigserial PRIMARY KEY, item_id bigint NOT NULL REFERENCES research.discovery_items(id) ON DELETE CASCADE, score numeric, factors jsonb, scored_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS research.reviews(id bigserial PRIMARY KEY, item_id bigint UNIQUE NOT NULL REFERENCES research.discovery_items(id) ON DELETE CASCADE, decision text, notes text, reviewed_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS research.change_events(id bigserial PRIMARY KEY, watch_url text NOT NULL, change_type text, diff_summary text, payload jsonb, handled boolean DEFAULT false, seen_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS research.audit_runs(id bigserial PRIMARY KEY, site text NOT NULL, tool text, started_at timestamptz DEFAULT now(), finished_at timestamptz);
+CREATE TABLE IF NOT EXISTS research.audit_findings(id bigserial PRIMARY KEY, run_id bigint NOT NULL REFERENCES research.audit_runs(id) ON DELETE CASCADE, url text, issue text NOT NULL, severity text, detail jsonb);
+CREATE INDEX IF NOT EXISTS idx_items_status ON research.discovery_items(status);
+CREATE INDEX IF NOT EXISTS idx_queue_status ON research.enrichment_queue(status, run_after);
+CREATE INDEX IF NOT EXISTS idx_changes_handled ON research.change_events(handled);
