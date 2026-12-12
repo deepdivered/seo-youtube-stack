@@ -1,0 +1,18 @@
+services:
+  command-center:
+    build: .
+    image: command-center:1
+    container_name: command-center
+    restart: unless-stopped
+    env_file: /portainer/Files/AppData/Config/seo-youtube/secrets/cc.env
+    ports:
+      - "YOUR-SERVER-IP:3017:3017"
+    volumes:
+      - /portainer/Files/AppData/Config/seo-youtube/out/daily.log:/data/daily.log:ro
+      - /portainer/Files/AppData/Config/seo-youtube/secrets/youtube-api-key.txt:/data/youtube-api-key.txt
+      - /portainer/Files/AppData/Config/seo-youtube/out/scripts/sites.json:/data/sites.json
+    networks:
+      - searxng_default
+networks:
+  searxng_default:
+    external: true

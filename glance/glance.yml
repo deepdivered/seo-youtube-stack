@@ -1,0 +1,22 @@
+pages:
+  - name: Home
+    columns:
+      - size: small
+        widgets:
+          - type: bookmarks
+            groups:
+              - title: SEO stack
+                links:
+                  - {title: Uptime Kuma, url: "http://YOUR-SERVER-IP:3011"}
+                  - {title: Umami, url: "http://YOUR-SERVER-IP:3012"}
+                  - {title: SerpBear, url: "http://YOUR-SERVER-IP:3013"}
+                  - {title: Miniflux, url: "http://YOUR-SERVER-IP:3014"}
+                  - {title: SEOnaut, url: "http://YOUR-SERVER-IP:3016"}
+      - size: full
+        widgets:
+          - type: hacker-news
+          - type: rss
+            title: SEO news
+            limit: 10
+            feeds:
+              - url: https://searchengineland.com/feed

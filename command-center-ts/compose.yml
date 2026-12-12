@@ -1,0 +1,17 @@
+services:
+  ts-seo-center:
+    image: tailscale/tailscale:v1.104.7
+    container_name: ts-seo-center
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: file:/run/secrets/tskey
+      TS_HOSTNAME: seo-center
+      TS_USERSPACE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_TAILSCALED_EXTRA_ARGS: --port=0
+    volumes:
+      - ./state:/var/lib/tailscale
+      - ./serve/seo-center.json:/config/serve.json:ro
+      - /portainer/Files/AppData/Config/app-names/secrets/tskey:/run/secrets/tskey:ro
