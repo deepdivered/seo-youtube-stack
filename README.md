@@ -2,6 +2,8 @@
 
 Self-hosted research stack running in the OMV compose group `searxng` on hal9000. No passwords or keys are stored in this repo.
 
+The full stack file is `compose.searxng.yml` (secrets replaced with `<redacted>`). `command-center/` and `command-center-ts/` have their own compose files.
+
 ## Services
 | Tool | Port | Purpose |
 |---|---|---|

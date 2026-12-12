@@ -1,0 +1,180 @@
+# Live OMV compose group "searxng" (uuid eeaf7f02-16c3-4d7c-93f9-4494ee84d413), copied from
+# /Compose/searxng/compose.yml on 2026-12-12. Secret values are replaced with <redacted>; the real
+# ones live in the OMV compose file and in seo-youtube/secrets/ on the server.
+# Edit on the server through omv-rpc Compose getFile/setFile, then: omv-salt deploy run compose
+services:
+  searxng:
+    image: searxng/searxng:latest@sha256:649ac027b32c7175cd21f7dfb52d2aac208a4366d8fdb5df9861320b8c377581
+    container_name: searxng
+    restart: unless-stopped
+    ports:
+      - "YOUR-SERVER-IP:8087:8080"
+      - "127.0.0.1:18087:8080"
+    environment:
+      - SEARXNG_BASE_URL=https://hal9000-admin.YOUR-TAILNET.ts.net:8087/
+    volumes:
+      - /portainer/Files/AppData/Config/searxng:/etc/searxng
+
+  crawl4ai:
+    image: unclecode/crawl4ai:latest@sha256:4603d7c4d69769673dfa1214fa9abbcac2a874d4d9af07d784782af528b65c68
+    container_name: crawl4ai
+    env_file: /portainer/Files/AppData/Config/seo-youtube/secrets/crawl4ai.env
+    restart: unless-stopped
+    shm_size: 1gb
+    mem_limit: 4g
+    ports:
+      - "YOUR-SERVER-IP:11235:11235"
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.4.5@sha256:099941b764c43f6f3acd2683714fe32abb3a7eb3a2f3cb9ace1c7ad9bd0d668d
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "YOUR-SERVER-IP:5678:5678"
+    environment:
+      - TZ=America/Phoenix
+      - GENERIC_TIMEZONE=America/Phoenix
+      - N8N_SECURE_COOKIE=false
+    volumes:
+      - /portainer/Files/AppData/Config/seo-youtube/n8n:/home/node/.n8n
+  changedetection:
+    image: ghcr.io/dgtlmoon/changedetection.io:0.71.1@sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351
+    container_name: changedetection
+    restart: unless-stopped
+    ports:
+      - "YOUR-SERVER-IP:5010:5000"
+    volumes:
+      - /portainer/Files/AppData/Config/seo-youtube/changedetection:/datastore
+  seo-tools:
+    image: python:3.13-slim
+    container_name: seo-tools
+    restart: unless-stopped
+    command: sh -c "pip install --no-cache-dir trendspyg yt-dlp deno psycopg2-binary; sleep infinity"
+    volumes:
+      - /portainer/Files/AppData/Config/seo-youtube/out:/out
+  postgres:
+    image: postgres:17
+    container_name: postgres
+    restart: unless-stopped
+    mem_limit: 1g
+    shm_size: 128mb
+    environment:
+      - POSTGRES_USER=seo
+      - POSTGRES_DB=seo
+      - POSTGRES_PASSWORD_FILE=/run/secrets/pg_password
+      - TZ=America/Phoenix
+    volumes:
+      - /portainer/Files/AppData/Config/seo-youtube/postgres:/var/lib/postgresql/data
+      - /portainer/Files/AppData/Config/seo-youtube/postgres-init:/docker-entrypoint-initdb.d:ro
+      - /portainer/Files/AppData/Config/seo-youtube/secrets/pg_password:/run/secrets/pg_password:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seo -d seo"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+  postgres-backup:
+    image: prodrigestivill/postgres-backup-local:17
+    container_name: postgres-backup
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_DB=seo,umami
+      - POSTGRES_USER=seo
+      - POSTGRES_PASSWORD_FILE=/run/secrets/pg_password
+      - SCHEDULE=@daily
+      - BACKUP_KEEP_DAYS=14
+      - BACKUP_KEEP_WEEKS=4
+      - BACKUP_KEEP_MONTHS=3
+      - TZ=America/Phoenix
+    volumes:
+      - /srv/mergerfs/storage/storage/backups/seo-postgres:/backups
+      - /portainer/Files/AppData/Config/seo-youtube/secrets/pg_password:/run/secrets/pg_password:ro
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "YOUR-SERVER-IP:3011:3001"
+    volumes:
+      - /portainer/Files/AppData/Config/seo-youtube/uptime-kuma:/app/data
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-latest@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
+    container_name: umami
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "YOUR-SERVER-IP:3012:3000"
+    environment:
+      - DATABASE_URL=<redacted>
+      - APP_SECRET=<redacted>
+  serpbear:
+    image: towfiqi/serpbear:latest@sha256:7a2e29bfe682082642be1e0fe0a0d7b561470427d25a4afd25eca1e7223b993b
+    container_name: serpbear
+    restart: unless-stopped
+    ports:
+      - "YOUR-SERVER-IP:3013:3000"
+    environment:
+      - USER=admin
+      - PASSWORD=<redacted>
+      - SECRET=<redacted>
+      - APIKEY=<redacted>
+      - NEXT_PUBLIC_APP_URL=http://YOUR-SERVER-IP:3013
+    volumes:
+      - /portainer/Files/AppData/Config/seo-youtube/serpbear:/app/data
+  miniflux:
+    image: miniflux/miniflux@sha256:80e9be0525e4aa9f73af94eeead7aa95bbbde719539ca0622ff9c344c6c7e4bf
+    container_name: miniflux
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "YOUR-SERVER-IP:3014:8080"
+    environment:
+      - DATABASE_URL=<redacted>
+      - RUN_MIGRATIONS=1
+      - CREATE_ADMIN=1
+      - ADMIN_USERNAME=admin
+      - ADMIN_PASSWORD=<redacted>
+  glance:
+    image: glanceapp/glance@sha256:4d7445bc7971836858ffddee5d7501f1efbabb6e694a45b1dde1a789bb1943bb
+    container_name: glance
+    restart: unless-stopped
+    ports:
+      - "YOUR-SERVER-IP:3015:8080"
+    volumes:
+      - /portainer/Files/AppData/Config/seo-youtube/glance/config:/app/config
+  seonaut-db:
+    image: mysql@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    container_name: seonaut-db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=<redacted>
+      - MYSQL_DATABASE=seonaut
+      - MYSQL_USER=seonaut
+      - MYSQL_PASSWORD=<redacted>
+    volumes:
+      - /portainer/Files/AppData/Config/seo-youtube/seonaut-db:/var/lib/mysql
+  seonaut:
+    image: ghcr.io/stjudewashere/seonaut@sha256:d18721b6c07f333694ebe241d06442827ad56e343d34103051a3e5028f1697d9
+    container_name: seonaut
+    restart: unless-stopped
+    depends_on:
+      - seonaut-db
+    command: sh -c "/bin/wait && /app/seonaut"
+    ports:
+      - "YOUR-SERVER-IP:3016:9000"
+    environment:
+      - WAIT_HOSTS=seonaut-db:3306
+      - WAIT_TIMEOUT=300
+      - WAIT_SLEEP_INTERVAL=10
+      - WAIT_HOST_CONNECT_TIMEOUT=30
+      - SEONAUT_DATABASE_SERVER=seonaut-db
+      - SEONAUT_DATABASE_USER=seonaut
+      - SEONAUT_DATABASE_PASSWORD=<redacted>
+      - SEONAUT_DATABASE_DATABASE=seonaut
+      - SEONAUT_SERVER_URL=http://YOUR-SERVER-IP:3016
