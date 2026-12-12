@@ -1,0 +1,10 @@
+.env
+*.env
+secrets/
+postgres/
+seonaut-db/
+n8n/database.sqlite*
+out/watch/
+*.log
+*.bak*
+__pycache__/
