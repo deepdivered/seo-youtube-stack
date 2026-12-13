@@ -24,17 +24,17 @@ def register(app, page):
     @app.get("/sites")
     def sites():
         d = load()
-        b = "<h1>Sites</h1><p class=m>These are the sites the daily research job uses. Changes here are saved straight to its list.</p>"
+        b = "<h1>Sites and channels</h1><p class=m>What the daily research job covers. An entry can be a website, a YouTube channel, or both. Changes are saved straight to its list.</p>"
         for name, c in d.items():
             seeds = c.get("seeds", [])
             b += ("<div class=card><b>%s</b><br><span class=m>%s</span><br><span class=m>%d seed topics</span>"
                   "<pre>%s</pre><a href='/sites/edit?name=%s'>Edit</a></div>") % (
-                e(name), e(" | ".join(x for x in [c.get("goal", ""), c.get("owner", "")] if x)), len(seeds),
+                e(name), e(" | ".join(x for x in [c.get("type", "website"), c.get("channel", ""), c.get("goal", ""), c.get("owner", "")] if x)), len(seeds),
                 e("\n".join(seeds[:6]) + ("\n..." if len(seeds) > 6 else "")), e(name))
-        b += ("<div class=card><h2>Add a site</h2><form method=post action=/sites/add>"
-              "<label class=m>Site address (like example.com)</label><input name=name required>"
+        b += ("<div class=card><h2>Add a site or channel</h2><form method=post action=/sites/add>"
+              "<label class=m>Website address (like example.com), or a name for a channel with no website</label><input name=name required>"
               "<label class=m>Seed topics (one per line)</label><textarea name=seeds rows=5></textarea>"
-              "<button>Add site</button></form></div>")
+              "<button>Add</button></form></div>")
         return page("Sites", b)
 
     @app.post("/sites/add")
@@ -44,7 +44,7 @@ def register(app, page):
         if n and n not in d:
             d[n] = {"seeds": lines(seeds)}
             save(d)
-        return RedirectResponse("/sites/edit?name=" + n, 303)
+        return RedirectResponse("/business/" + n, 303)
 
     @app.get("/sites/edit")
     def edit(name: str):
@@ -54,6 +54,10 @@ def register(app, page):
             return RedirectResponse("/sites", 303)
         tags = "\n".join("%s = %s" % (k, v) for k, v in c.get("tags", {}).items())
         b = ("<h1>%s</h1><div class=card><form method=post action=/sites/save><input type=hidden name=name value='%s'>"
+             "<label class=m>Type</label><select name=type><option value=website%s>Website (with or without a channel)</option><option value=channel%s>YouTube channel only, no website</option></select>"
+             "<label class=m>Your YouTube channel (@handle)</label><input name=channel value='%s' placeholder='@yourchannel'>"
+             "<label class=m>Competitor channels (one @handle per line)</label><textarea name=competitors rows=3>%s</textarea>"
+             "<label class=m>Your Rumble channel (link like https://rumble.com/c/Name)</label><input name=rumble_channel value='%s'>"
              "<label class=m>Goal</label><input name=goal value='%s'>"
              "<label class=m>Owner or client</label><input name=owner value='%s'>"
              "<label class=m>Seed topics (one per line)</label><textarea name=seeds rows=14>%s</textarea>"
@@ -61,11 +65,13 @@ def register(app, page):
              "<button>Save</button></form></div>"
              "<form method=post action=/sites/delete onsubmit=\"return confirm('Remove this site from the research list?')\">"
              "<input type=hidden name=name value='%s'><button class=d>Remove site</button></form>") % (
-            e(name), e(name), e(c.get("goal", "")), e(c.get("owner", "")), e("\n".join(c.get("seeds", []))), e(tags), e(name))
+            e(name), e(name), "" if c.get("type") == "channel" else " selected", " selected" if c.get("type") == "channel" else "",
+            e(c.get("channel", "")), e("\n".join(c.get("competitors", []))), e(c.get("rumble_channel", "")), e(c.get("goal", "")), e(c.get("owner", "")), e("\n".join(c.get("seeds", []))), e(tags), e(name))
         return page("Edit site", b)
 
     @app.post("/sites/save")
-    def save_site(name: str = Form(...), goal: str = Form(""), owner: str = Form(""), seeds: str = Form(""), tags: str = Form("")):
+    def save_site(name: str = Form(...), goal: str = Form(""), owner: str = Form(""), seeds: str = Form(""), tags: str = Form(""),
+                  type: str = Form("website"), channel: str = Form(""), competitors: str = Form(""), rumble_channel: str = Form("")):
         d = load()
         if name in d:
             c = d[name]
@@ -79,7 +85,16 @@ def register(app, page):
                 c["tags"] = t
             else:
                 c.pop("tags", None)
-            for k, v in (("goal", goal.strip()), ("owner", owner.strip())):
+            fix = lambda h: h if h.startswith("@") or (h.startswith("UC") and len(h) == 24) else "@" + h
+            comp = [fix(h.strip().split("/")[-1]) for h in lines(competitors)]
+            if comp:
+                c["competitors"] = comp
+            else:
+                c.pop("competitors", None)
+            ch = channel.strip().split("/")[-1]
+            for k, v in (("goal", goal.strip()), ("owner", owner.strip()), ("channel", fix(ch) if ch else ""),
+                         ("type", "channel" if type == "channel" else ""),
+                         ("rumble_channel", rumble_channel.strip().split("?")[0].rstrip("/") if rumble_channel.strip().startswith("https://rumble.com/") else "")):
                 if v:
                     c[k] = v
                 else:

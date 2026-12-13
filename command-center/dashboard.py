@@ -37,7 +37,7 @@ h2.sec{margin:20px 0 6px;font-size:16px;color:#9cf;text-transform:uppercase;lett
 a.vid{color:#eee;text-decoration:none}a.vid:hover{color:#9cf}
 """
 
-def register(app, page, db, keytitles, sites_load, tz="America/Phoenix"):
+def register(app, page, db, keytitles, sites_load, runs_summary=None, tz="America/Phoenix"):
     # drop the old pages this replaces
     drop = {("/", "GET"), ("/settings", "GET"), ("/settings", "POST"), ("/status", "GET"), ("/tools", "GET")}
     app.router.routes = [r for r in app.router.routes
@@ -138,12 +138,21 @@ def register(app, page, db, keytitles, sites_load, tz="America/Phoenix"):
         b += "".join("<div class=m>%s &middot; %s</div>" % (e(str(r["seen_at"])[:16]), e(str(r["watch_url"])[:70])) for r in ev) if ev else "<span class=m>None yet. Add watches in Changedetection.</span>"
         b += "</div>"
 
-        try:
-            log = "".join(open("/data/daily.log").readlines()[-6:])
-        except Exception:
-            log = "log not readable"
-        b += "<h2 class=sec>Daily job</h2><div class=card><div class=m>Runs at %s &middot; emails a summary to %s</div><pre>%s</pre></div>" % (
-            e(setd.get("daily_run_time", "05:15")), e(setd.get("alert_email") or "nobody yet"), e(log))
+        runs = runs_summary() if runs_summary else []
+        if runs:
+            b += "<h2 class=sec>Latest runs</h2><div class=card>"
+            for r in runs:
+                col = {"ok": "#3ddc84", "failed": "#ff5252", "running": "#ffb74d"}.get(r["status"], "#999")
+                b += "<div class=m>%s &middot; %s &middot; <span style='color:%s'>%s</span></div>" % (
+                    e(r["started"].astimezone(ZoneInfo(tz)).strftime("%a %I:%M %p")), e(r["name"]), col, e(r["status"]))
+            b += "<p><a href=/automations>Automations &rarr;</a> &middot; summary email to %s</p></div>" % e(setd.get("alert_email") or "nobody yet")
+        else:
+            try:
+                log = "".join(open("/data/daily.log").readlines()[-6:])
+            except Exception:
+                log = "log not readable"
+            b += "<h2 class=sec>Daily job</h2><div class=card><div class=m>Runs at %s &middot; emails a summary to %s</div><pre>%s</pre><a href=/automations>Automations &rarr;</a></div>" % (
+                e(setd.get("daily_run_time", "05:15")), e(setd.get("alert_email") or "nobody yet"), e(log))
 
         miss = [k for k in need if k not in saved]
         if miss:
@@ -156,7 +165,8 @@ def register(app, page, db, keytitles, sites_load, tz="America/Phoenix"):
         ns = len(sites_load())
         nk = len([r for r in q("select 1 from secrets where secret_enc<>''")])
         nn = (q("select count(*) n from notes") or [{"n": 0}])[0]["n"]
-        tiles = [("/sites", "&#127760;", "Sites", "%d sites and their seed topics" % ns),
+        tiles = [("/automations", "&#9201;", "Automations", "Jobs, schedules and run history"),
+                 ("/sites", "&#127760;", "Sites", "%d sites and their seed topics" % ns),
                  ("/keys", "&#128273;", "Keys and logins", "%d saved, with links and steps to get each one" % nk),
                  ("/settings/general", "&#128295;", "General settings", "Alert email, daily run time, limits"),
                  ("/notes", "&#128221;", "Notes", "%d notes" % nn)]

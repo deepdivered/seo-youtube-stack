@@ -1,7 +1,7 @@
 services:
   command-center:
     build: .
-    image: command-center:1
+    image: command-center:3
     container_name: command-center
     restart: unless-stopped
     env_file: /portainer/Files/AppData/Config/seo-youtube/secrets/cc.env
@@ -11,6 +11,8 @@ services:
       - /portainer/Files/AppData/Config/seo-youtube/out/daily.log:/data/daily.log:ro
       - /portainer/Files/AppData/Config/seo-youtube/secrets/youtube-api-key.txt:/data/youtube-api-key.txt
       - /portainer/Files/AppData/Config/seo-youtube/out/scripts/sites.json:/data/sites.json
+      - /portainer/Files/AppData/Config/seo-youtube/out/scripts:/scripts:ro
+      - /portainer/Files/AppData/Config/seo-youtube/serpbear:/data/serpbear:ro
     networks:
       - searxng_default
 networks:

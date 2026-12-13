@@ -1,4 +1,5 @@
 import os, hmac, hashlib, time, json
+from urllib.parse import quote
 from html import escape as e
 import psycopg
 from psycopg.rows import dict_row
@@ -78,7 +79,7 @@ h1,h2{margin:8px 0}a{color:#9cf}pre{white-space:pre-wrap;word-break:break-all}""
 
 def page(title, body):
     nav = "".join('<a href="/%s">%s</a>' % (h, n) for h, n in
-        [("", "Home"), ("sites", "Sites"), ("keys", "Keys"), ("settings", "Settings"), ("notes", "Notes"), ("tools", "Tools")])
+        [("", "Home"), ("sites", "Sites"), ("keys", "Keys"), ("settings", "Settings"), ("notes", "Notes"), ("status", "Status"), ("tools", "Tools")])
     return HTMLResponse('<!doctype html><meta name=viewport content="width=device-width,initial-scale=1">'
         '<title>%s</title><style>%s</style><nav>%s<a href="/logout">Log out</a></nav><main>%s</main>' % (e(title), CSS, nav, body))
 
@@ -88,12 +89,13 @@ def bare(title, body):
 @app.middleware("http")
 async def gate(req: Request, call_next):
     p = req.url.path
-    if p in ("/login", "/setup", "/health"):
+    if p in ("/login", "/setup", "/health", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/sw.js", "/privacy"):
         return await call_next(req)
     if stored_pw() is None:
         return RedirectResponse("/setup", 303)
     if not authed(req):
-        return RedirectResponse("/login", 303)
+        nxt = p + (("?" + req.url.query) if req.url.query else "")
+        return RedirectResponse("/login" + (("?next=" + quote(nxt, safe="")) if p != "/" else ""), 303)
     return await call_next(req)
 
 @app.get("/health")
@@ -115,12 +117,16 @@ def setup_save(pw: str = Form(...), pw2: str = Form(...)):
     return RedirectResponse("/login", 303)
 
 @app.get("/login")
-def login_form(bad: int = 0):
+def login_form(bad: int = 0, next: str = ""):
     m = "<p>Wrong password or too many tries.</p>" if bad else ""
-    return bare("Log in", "<h1>Command Center</h1>%s<div class=card><form method=post><input type=password name=pw placeholder=Password required autofocus><button>Log in</button></form></div>" % m)
+    return bare("Log in", "<h1>Command Center</h1>%s<div class=card><form method=post><input type=hidden name=next value='%s'><input type=password name=pw placeholder=Password required autofocus><button>Log in</button></form></div>" % (m, e(safe_next(next))))
+
+def safe_next(n):
+    """Only same-site paths, never another host."""
+    return n if n.startswith("/") and not n.startswith("//") and "\\" not in n else ""
 
 @app.post("/login")
-def login(req: Request, pw: str = Form(...)):
+def login(req: Request, pw: str = Form(...), next: str = Form("")):
     ip = req.client.host
     n, t = FAILS.get(ip, (0, 0))
     if n >= 5 and time.time() - t < 60:
@@ -128,8 +134,8 @@ def login(req: Request, pw: str = Form(...)):
     st = stored_pw()
     if st and check_pw(pw, st):
         FAILS.pop(ip, None)
-        r = RedirectResponse("/", 303)
-        r.set_cookie("cc", SER.dumps("ok"), max_age=60 * 60 * 24 * 30, httponly=True, samesite="strict")
+        r = RedirectResponse(safe_next(next) or "/", 303)
+        r.set_cookie("cc", SER.dumps("ok"), max_age=60 * 60 * 24 * 30, httponly=True, samesite="lax")
         return r
     FAILS[ip] = (n + 1, time.time())
     return RedirectResponse("/login?bad=1", 303)
@@ -316,6 +322,6 @@ TOOLS = [("SearXNG", 8087), ("n8n", 5678), ("Changedetection", 5010), ("Uptime K
 
 @app.get("/tools")
 def tools(req: Request):
-    h = req.url.hostname
-    b = "<h1>Tool links</h1><div class=card>" + "".join('<a href="http://%s:%d">%s</a> <span class=m>:%d</span><br>' % (h, p, n, p) for n, p in TOOLS) + "</div>"
+    h = "hal9000-admin.YOUR-TAILNET.ts.net"
+    b = "<h1>Tool links</h1><div class=card>" + "".join('<a href="https://%s:%d">%s</a> <span class=m>:%d</span><br>' % (h, p, n, p) for n, p in TOOLS) + "</div>"
     return page("Tools", b)
