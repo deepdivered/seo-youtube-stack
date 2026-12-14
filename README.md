@@ -50,3 +50,10 @@ The full stack file is `compose.searxng.yml` (secrets replaced with `<redacted>`
 
 ## Not installed
 DispatchSEO: needs Search Console and a GitHub repo it can open content pull requests against, which a vendor-hosted BoldTrail site can't use. Revisit once Search Console is connected.
+
+## Installing this for someone else (own accounts, own names)
+This stack was built for one owner's server. Nothing secret is in the repo; every account below is the new owner's own, created by them (never by Claude on their behalf):
+- **Server names/hosts:** replace the original owner's hostnames, LAN address and site list (`scripts/sites.json`, `compose.searxng.yml`, `glance/`) with your own; use your own Tailscale machine names.
+- **Secrets** (`<redacted>` in `compose.searxng.yml`): generate your own database passwords, n8n encryption key and webhook secrets on the server; keep them in a root-only file, not in chat or git.
+- **Accounts you may need:** Google Cloud project with a **YouTube Data API key** and **Search Console** access (for your own sites); a **SerpBear scraper** service key (optional); **Umami** and **Uptime Kuma** admin accounts (created at first start: choose your own passwords); **Ahrefs** (optional, for the weekly reader in the ops connector repo, `tools/ahrefs-reader`).
+- The ops connector (`hal9000-ops-connector`, see its `INSTALL_WITH_CLAUDE.md`) is the easiest way to let Claude do the install, with every changing step approved on your phone.
